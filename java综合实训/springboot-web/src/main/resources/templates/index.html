@@ -1,0 +1,776 @@
+<!DOCTYPE html>
+<html lang="zh-CN" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>实训选题与过程考核全景管理平台</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body { font-family: 'Microsoft YaHei', sans-serif; background: linear-gradient(180deg, #f5f7fa, #3485ff); min-height: 100vh; }
+        .container { display: flex; min-height: 100vh; }
+        .sidebar { width: 200px; background: linear-gradient(180deg, #2b2b2b, #1a1a2e); color: #fff; padding: 20px 0; display: flex; flex-direction: column; }
+        .brand { text-align: center; padding-bottom: 20px; border-bottom: 1px solid #444; margin: 0 20px; }
+        .brand h2 { font-size: 18px; }
+        .nav-menu { flex: 1; padding: 20px 10px; }
+        .nav-btn { width: 100%; padding: 12px 16px; margin-bottom: 10px; border: none; border-radius: 8px; background: #3c3c3c; color: #ccc; font-size: 14px; cursor: pointer; transition: all 0.3s; text-align: left; }
+        .nav-btn:hover { background: #4a4a4a; color: #fff; }
+        .nav-btn.active { background: #007bff; color: #fff; }
+        .main-content { flex: 1; display: flex; flex-direction: column; }
+        .header { background: #fff; padding: 16px 24px; box-shadow: 0 2px 8px rgba(0,0,0,0.1); border-bottom: 1px solid #e0e0e0; }
+        .header h1 { font-size: 20px; color: #333; }
+        .panel-container { flex: 1; padding: 24px; overflow-y: auto; }
+        .panel { display: none; animation: fadeIn 0.3s; }
+        .panel.active { display: block; }
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+        .panel-header h2 { font-size: 18px; color: #333; padding-bottom: 8px; border-bottom: 2px solid #007bff; display: inline-block; margin-bottom: 24px; }
+        .section { background: #fff; border-radius: 12px; padding: 20px; margin-bottom: 20px; box-shadow: 0 2px 12px rgba(0,0,0,0.08); }
+        .section h3 { font-size: 16px; color: #555; margin-bottom: 16px; padding-left: 12px; border-left: 4px solid #007bff; }
+        .form-group { margin-bottom: 16px; }
+        .form-row { display: flex; gap: 16px; flex-wrap: wrap; align-items: flex-end; }
+        .form-row .form-group { flex: 1; min-width: 200px; }
+        .form-group label { display: block; margin-bottom: 6px; font-size: 14px; color: #666; font-weight: 500; }
+        .form-group input, .form-group textarea { width: 100%; padding: 10px 12px; border: 1px solid #ddd; border-radius: 8px; font-size: 14px; transition: border-color 0.3s; font-family: inherit; }
+        .form-group input[type="file"] { padding: 8px 12px; background: #f8f9fa; }
+        .form-group input:focus, .form-group textarea:focus { outline: none; border-color: #007bff; box-shadow: 0 0 0 3px rgba(0,123,255,0.1); }
+        .btn { padding: 10px 24px; border: none; border-radius: 8px; font-size: 14px; font-weight: 600; cursor: pointer; transition: all 0.3s; }
+        .btn-primary { background: linear-gradient(135deg, #007bff, #0056b3); color: #fff; }
+        .btn-primary:hover { transform: translateY(-2px); box-shadow: 0 4px 12px rgba(0,123,255,0.3); }
+        .btn-info { background: #17a2b8; color: #fff; }
+        .btn-info:hover { background: #138496; }
+        .btn-sm { padding: 6px 12px; font-size: 12px; border-radius: 4px; }
+        .data-table { width: 100%; border-collapse: collapse; margin-top: 12px; background: #fff; border-radius: 8px; overflow: hidden; box-shadow: 0 2px 8px rgba(0,0,0,0.06); }
+        .data-table th, .data-table td { padding: 12px 16px; text-align: left; border-bottom: 1px solid #eee; }
+        .data-table th { background: #f8f9fa; font-weight: 600; color: #555; font-size: 14px; }
+        .data-table tr:hover { background: #f5f7fa; }
+        .badge { display: inline-block; padding: 4px 12px; border-radius: 20px; font-size: 12px; font-weight: 500; }
+        .badge-warning { background: #fff3cd; color: #856404; }
+        .badge-success { background: #d4edda; color: #155724; }
+        .toast { position: fixed; top: 20px; right: 20px; padding: 14px 24px; border-radius: 8px; font-size: 14px; font-weight: 500; z-index: 1000; opacity: 0; transform: translateX(100%); transition: all 0.3s; }
+        .toast.show { opacity: 1; transform: translateX(0); }
+        .toast.success { background: #d4edda; color: #155724; border: 1px solid #c3e6cb; }
+        .toast.error { background: #f8d7da; color: #721c24; border: 1px solid #f5c6cb; }
+        .tab-btn { padding: 10px 20px; border: none; background: none; cursor: pointer; font-size: 14px; font-weight: 500; border-bottom: 2px solid transparent; color: #888; margin-bottom: -2px; }
+        .tab-btn.active { border-bottom-color: #007bff; color: #007bff; }
+        .info-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 16px; }
+        .info-item { background: #f8f9fa; padding: 16px; border-radius: 8px; }
+        .info-item label { display: block; font-size: 13px; color: #888; margin-bottom: 6px; }
+        .info-item .value { font-size: 16px; font-weight: 600; color: #333; }
+        .badge-leader { background: #e3f2fd; color: #1565c0; }
+        @media (max-width: 768px) { .container { flex-direction: column; } .sidebar { width: 100%; flex-direction: row; flex-wrap: wrap; padding: 10px; justify-content: center; } .brand { border-bottom: none; margin-right: 20px; padding-bottom: 0; } .nav-menu { display: flex; flex-wrap: wrap; gap: 8px; padding: 0; } .nav-btn { width: auto; margin-bottom: 0; } }
+    </style>
+</head>
+<body>
+<div class="container">
+    <aside class="sidebar">
+        <div class="brand">
+            <h2>控制中心</h2>
+        </div>
+        <nav class="nav-menu">
+            <a href="/project" th:if="${loginRole == 'teacher'}"><button class="nav-btn" th:classappend="${activePanel == 'project' ? 'active' : ''}">教师出题模块</button></a>
+            <a href="/team-progress" th:if="${loginRole == 'teacher'}"><button class="nav-btn" th:classappend="${activePanel == 'teamprogress' ? 'active' : ''}">团队进度总览</button></a>
+            <a href="/announcement/teacher" th:if="${loginRole == 'teacher'}"><button class="nav-btn" th:classappend="${activePanel == 'announcement' ? 'active' : ''}">公告管理</button></a>
+            <a href="/selection" th:if="${loginRole == 'student'}"><button class="nav-btn" th:classappend="${activePanel == 'selection' ? 'active' : ''}">学生组队选题</button></a>
+            <a href="/project-bank" th:if="${loginRole == 'student'}"><button class="nav-btn" th:classappend="${activePanel == 'projectBank' ? 'active' : ''}">课题题库</button></a>
+            <a href="/attendance" th:if="${loginRole == 'student'}"><button class="nav-btn" th:classappend="${activePanel == 'attendance' ? 'active' : ''}">每日考勤签到</button></a>
+            <a href="/announcement/student" th:if="${loginRole == 'student'}"><button class="nav-btn" th:classappend="${activePanel == 'announcement' ? 'active' : ''}">公告通知</button></a>
+            <a href="/profile"><button class="nav-btn" th:classappend="${activePanel == 'profile' ? 'active' : ''}">个人信息</button></a>
+            <a href="/admin" style="display:none;"><button class="nav-btn" th:classappend="${activePanel == 'admin' ? 'active' : ''}">系统维护与容灾</button></a>
+        </nav>
+    </aside>
+
+    <main class="main-content">
+        <header class="header">
+            <div style="display: flex; justify-content: space-between; align-items: center;">
+                <h1>实训选题与过程考核管理平台</h1>
+                <div style="display: flex; align-items: center; gap: 12px;">
+                    <span style="color: #666; font-size: 14px;">
+                        <span th:if="${loginRole == 'teacher'}">教师</span>
+                        <span th:if="${loginRole == 'student'}">学生</span>
+                        ，欢迎，<strong th:text="${displayName}"></strong>
+                    </span>
+                    <a href="/logout" style="color: #dc3545; font-size: 13px; text-decoration: none; padding: 6px 12px; border: 1px solid #dc3545; border-radius: 4px; transition: all 0.3s;"
+                       onmouseover="this.style.background='#dc3545';this.style.color='#fff';"
+                       onmouseout="this.style.background='transparent';this.style.color='#dc3545';">退出登录</a>
+                </div>
+            </div>
+        </header>
+
+        <div class="panel-container">
+            <!-- ==================== 教师出题模块 ==================== -->
+            <div id="panel-project" class="panel" th:classappend="${activePanel == 'project' ? 'active' : ''}">
+                <div class="panel-header"><h2>教师课题在线申报</h2></div>
+                <div class="section">
+                    <form action="/project/submit" method="post" enctype="multipart/form-data">
+                        <div class="form-group">
+                            <label>教师工号:</label>
+                            <input type="text" name="teaId" th:value="${teacher != null ? teacher.teaId : ''}" readonly style="background: #f5f7fa; cursor: not-allowed;" required>
+                        </div>
+                        <div class="form-group">
+                            <label>课题名称:</label>
+                            <input type="text" name="projName" placeholder="请输入课题名称" required>
+                        </div>
+                        <div class="form-group">
+                            <label>课题任务/技术要求:</label>
+                            <textarea name="content" rows="4" placeholder="请输入课题任务和技术要求"></textarea>
+                        </div>
+                        <div class="form-group">
+                            <label>上传附件（可选）:</label>
+                            <input type="file" name="file" accept=".pdf,.doc,.docx,.ppt,.pptx,.zip,.rar">
+                            <span style="font-size: 12px; color: #999;">支持 PDF、Word、PPT、压缩包等格式</span>
+                        </div>
+                        <button type="submit" class="btn btn-primary">发布课题并自动提审</button>
+                    </form>
+                </div>
+                <div class="section">
+                    <h3>已发布课题列表</h3>
+                    <table class="data-table">
+                        <thead><tr><th>课题ID</th><th>课题名称</th><th>教师工号</th><th>状态</th><th>操作</th></tr></thead>
+                        <tbody>
+                        <tr th:each="proj : ${projects}">
+                            <td th:text="${proj.projId}"></td>
+                            <td th:text="${proj.projName}"></td>
+                            <td th:text="${proj.teaId}"></td>
+                            <td th:text="${proj.statusText}"></td>
+                            <td>
+                                <form action="/project/delete" method="post" onsubmit="return confirm('确定要删除这个课题吗？删除后相关团队的选题将被取消。');" style="display: inline;">
+                                    <input type="hidden" name="projId" th:value="${proj.projId}">
+                                    <button type="submit" style="padding: 4px 10px; font-size: 12px; background: #dc3545; color: white; border: none; border-radius: 4px; cursor: pointer;" 
+                                            onmouseover="this.style.background='#c82333';" onmouseout="this.style.background='#dc3545';">删除</button>
+                                </form>
+                            </td>
+                        </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+            <!-- ==================== 团队进度总览（教师） ==================== -->
+            <div id="panel-teamprogress" class="panel" th:classappend="${activePanel == 'teamprogress' ? 'active' : ''}">
+                <div class="panel-header"><h2>团队进度总览</h2></div>
+                <div class="section">
+                    <table class="data-table">
+                        <thead>
+                        <tr><th>团队名称</th><th>选题名称</th><th>负责教师</th><th>成员数</th><th>操作</th></tr>
+                        </thead>
+                        <tbody>
+                        <tr th:each="team : ${teamSummaryList}">
+                            <td th:text="${team.teamName}"></td>
+                            <td th:text="${team.projName}"></td>
+                            <td th:text="${team.teacherName}"></td>
+                            <td th:text="${team.memberCount}"></td>
+                            <td><a th:href="'/team/' + ${team.teamId}" class="btn btn-info btn-sm">查看详情</a></td>
+                        </tr>
+                        <tr th:if="${#lists.isEmpty(teamSummaryList)}">
+                            <td colspan="5" style="text-align:center; color:#999;">暂无团队数据</td>
+                        </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+            <!-- ==================== 学生组队选题 ==================== -->
+            <div id="panel-selection" class="panel" th:classappend="${activePanel == 'selection' ? 'active' : ''}">
+                <div class="panel-header"><h2>学生组队与选题</h2></div>
+
+                <!-- 未组队状态：显示创建/加入队伍界面 -->
+                <th:block th:if="${student == null or student.teamId == null}">
+                    <div class="section">
+                        <div style="display: flex; border-bottom: 2px solid #eee; margin-bottom: 16px;">
+                            <button type="button" class="tab-btn active" id="tab-create" onclick="switchTeamTab('create')">创建队伍</button>
+                            <button type="button" class="tab-btn" id="tab-join" onclick="switchTeamTab('join')">加入队伍</button>
+                        </div>
+                        <div id="panel-create-team">
+                            <form action="/team/create" method="post">
+                                <div class="form-row">
+                                    <div class="form-group">
+                                        <label>组长学号:</label>
+                                        <input type="text" name="leaderId"
+                                               th:value="${student != null ? student.stuId : ''}"
+                                               th:readonly="${student != null}"
+                                               th:style="${student != null ? 'background: #f5f7fa; cursor: not-allowed;' : ''}"
+                                               placeholder="请输入组长学号" required>
+                                    </div>
+                                    <div class="form-group">
+                                        <label>期望团队名称:</label>
+                                        <input type="text" name="teamName" placeholder="请输入团队名称" required>
+                                    </div>
+                                    <div class="form-group">
+                                        <button type="submit" class="btn btn-primary">创建团队</button>
+                                    </div>
+                                </div>
+                            </form>
+                        </div>
+                        <div id="panel-join-team" style="display: none;">
+                            <form action="/team/join" method="post">
+                                <div class="form-row">
+                                    <div class="form-group">
+                                        <label>我的学号:</label>
+                                        <input type="text" name="stuId"
+                                               th:value="${student != null ? student.stuId : ''}"
+                                               th:readonly="${student != null}"
+                                               th:style="${student != null ? 'background: #f5f7fa; cursor: not-allowed;' : ''}"
+                                               placeholder="请输入学号" required>
+                                    </div>
+                                    <div class="form-group">
+                                        <label>目标团队ID:</label>
+                                        <input type="number" name="teamId" placeholder="请输入团队ID" min="1" required>
+                                    </div>
+                                    <div class="form-group">
+                                        <button type="submit" class="btn btn-primary">加入该队伍</button>
+                                    </div>
+                                </div>
+                            </form>
+                        </div>
+                    </div>
+
+                    <!-- 已组建队伍列表 -->
+                    <div class="section">
+                        <h3>已组建队伍列表</h3>
+                        <div th:if="${teams == null or #lists.isEmpty(teams)}" style="color: #999; padding: 20px 0; text-align: center;">
+                            暂无已组建的队伍
+                        </div>
+                        <table class="data-table" th:if="${teams != null and not #lists.isEmpty(teams)}">
+                            <thead><tr><th>团队ID</th><th>团队名称</th><th>选题状态</th><th>操作</th></tr></thead>
+                            <tbody>
+                            <tr th:each="team : ${teams}">
+                                <td th:text="${team.teamId}"></td>
+                                <td th:text="${team.teamName}"></td>
+                                <td>
+                                    <span th:if="${team.projId == null}" class="badge badge-warning">⏳ 未选题</span>
+                                    <span th:if="${team.projId != null}" class="badge badge-success">✅ 已选题</span>
+                                </td>
+                                <td><a th:href="'/team/' + ${team.teamId}" style="color: #007bff; text-decoration: none;">查看详情 →</a></td>
+                            </tr>
+                            </tbody>
+                        </table>
+                    </div>
+
+                </th:block>
+
+                <!-- 已组队状态：显示队伍详情和退出功能 -->
+                <th:block th:if="${student != null and student.teamId != null}">
+                    <div class="section">
+                        <h3>我的队伍详情</h3>
+                        <div class="info-grid">
+                            <div class="info-item">
+                                <label>团队 ID</label>
+                                <div class="value" th:text="${student.teamId}"></div>
+                            </div>
+                            <div class="info-item">
+                                <label>团队名称</label>
+                                <div class="value" th:text="${currentTeam != null ? currentTeam.teamName : '未知'}"></div>
+                            </div>
+                            <div class="info-item">
+                                <label>我的角色</label>
+                                <div class="value">
+                                    <span th:if="${student.isLeader == '1'}" class="badge" style="background: #e3f2fd; color: #f1bd1f;">👑 组长</span>
+                                    <span th:if="${student.isLeader != '1'}">组员</span>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="section">
+                        <h3>队伍成员</h3>
+                        <div th:if="${teamMembers == null or #lists.isEmpty(teamMembers)}" style="color: #999; padding: 20px 0; text-align: center;">
+                            暂无成员数据
+                        </div>
+                        <table class="data-table" th:if="${teamMembers != null and not #lists.isEmpty(teamMembers)}">
+                            <thead><tr><th>学号</th><th>姓名</th><th>角色</th></tr></thead>
+                            <tbody>
+                            <tr th:each="member : ${teamMembers}">
+                                <td th:text="${member.stuId}"></td>
+                                <td th:text="${member.stuName}"></td>
+                                <td>
+                                    <span th:if="${member.isLeader == '1'}" class="badge" style="background: #e3f2fd; color: #f1bd1f;">👑 组长</span>
+                                    <span th:if="${member.isLeader != '1'}">组员</span>
+                                </td>
+                            </tr>
+                            </tbody>
+                        </table>
+                    </div>
+
+                    <div class="section">
+                        <h3>选题信息</h3>
+                        <div th:if="${currentTeam != null and currentTeam.projId == null}" style="color: #999; padding: 20px 0; text-align: center;">
+                            该队伍尚未选择课题
+                        </div>
+                        <div th:if="${currentTeam != null and currentTeam.projId != null}">
+                            <div class="info-grid">
+                                <div class="info-item">
+                                    <label>课题 ID</label>
+                                    <div class="value" th:text="${currentTeam.projId}"></div>
+                                </div>
+                                <div class="info-item" style="grid-column: span 2;">
+                                    <label>课题名称</label>
+                                    <div class="value" th:text="${currentTeamProject != null ? currentTeamProject.projName : '未知'}"></div>
+                                </div>
+                            </div>
+                            <div th:if="${currentTeamProject != null}" style="margin-top: 16px;">
+                                <div class="info-grid">
+                                    <div class="info-item" style="grid-column: span 3;">
+                                        <label>课题任务/技术要求</label>
+                                        <div class="value" style="font-size: 14px; font-weight: normal; white-space: pre-wrap;" th:text="${currentTeamProject.content}"></div>
+                                    </div>
+                                    <div class="info-item">
+                                        <label>指导教师工号</label>
+                                        <div class="value" th:text="${currentTeamProject.teaId}"></div>
+                                    </div>
+                                    <div class="info-item">
+                                        <label>指导教师姓名</label>
+                                        <div class="value" th:text="${currentTeamTeacher != null ? currentTeamTeacher.teaName : '未知'}"></div>
+                                    </div>
+                                </div>
+                                <div th:if="${currentTeamProject.filePath != null}" style="margin-top: 16px;">
+                                    <a th:href="${currentTeamProject.filePath}" style="display: inline-flex; align-items: center; gap: 8px; padding: 10px 24px; background: #007bff; color: #fff; border: none; border-radius: 8px; cursor: pointer; font-size: 14px; text-decoration: none; transition: all 0.3s;"
+                                       onmouseover="this.style.transform='translateY(-2px)'" onmouseout="this.style.transform='translateY(0)'">
+                                        下载课题附件
+                                    </a>
+                                </div>
+                            </div>
+                        </div>
+                        <div th:if="${student.isLeader == '1'}" style="margin-top: 16px;">
+                            <form action="/team/select" method="post">
+                                <div class="form-row">
+                                    <div class="form-group">
+                                        <label>目标课题ID(ProjID):</label>
+                                        <input type="number" name="projId" placeholder="请输入课题ID" min="1" required>
+                                    </div>
+                                    <div class="form-group">
+                                        <input type="hidden" name="teamId" th:value="${student.teamId}">
+                                        <button type="submit" class="btn btn-primary">确认锁定课题</button>
+                                    </div>
+                                </div>
+                            </form>
+                        </div>
+                    </div>
+
+                    <div class="section">
+                        <form action="/team/leave" method="post" onsubmit="return confirm('确定要退出队伍吗？退出后将重新进入组队界面。');">
+                            <input type="hidden" name="stuId" th:value="${student.stuId}">
+                            <button type="submit" style="padding: 10px 32px; font-size: 14px; background: #dc3545; color: white; border: none; border-radius: 8px; cursor: pointer;"
+                                    onmouseover="this.style.background='#c82333';" onmouseout="this.style.background='#dc3545';">退出队伍</button>
+                        </form>
+                    </div>
+                </th:block>
+            </div>
+
+            <!-- ==================== 课题题库 ==================== -->
+            <div id="panel-projectBank" class="panel" th:classappend="${activePanel == 'projectBank' ? 'active' : ''}">
+                <div class="panel-header"><h2>课题题库</h2></div>
+                <div class="section">
+                    <h3>可选课题列表</h3>
+                    <div th:if="${projects == null or #lists.isEmpty(projects)}" style="color: #999; padding: 20px 0; text-align: center;">
+                        暂无课题
+                    </div>
+                    <table class="data-table" th:if="${projects != null and not #lists.isEmpty(projects)}">
+                        <thead><tr><th>课题ID</th><th>课题名称</th><th>状态</th><th>操作</th></tr></thead>
+                        <tbody>
+                        <tr th:each="proj : ${projects}">
+                            <td th:text="${proj.projId}"></td>
+                            <td th:text="${proj.projName}"></td>
+                            <td th:text="${proj.statusText}"></td>
+                            <td><a th:href="'/project/detail/' + ${proj.projId}" style="color: #007bff; text-decoration: none;">查看详情</a></td>
+                        </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+            <!-- ==================== 考勤签到 ==================== -->
+            <div id="panel-attendance" class="panel" th:classappend="${activePanel == 'attendance' ? 'active' : ''}">
+                <div class="panel-header"><h2>学生考勤与文档提交</h2></div>
+                <div class="section">
+                    <form action="/attendance/signin" method="post">
+                        <div class="form-group">
+                            <label>打卡学生学号:</label>
+                            <input type="text" name="stuId" th:value="${student != null ? student.stuId : ''}"
+                                   th:readonly="${student != null}"
+                                   th:style="${student != null ? 'background: #f5f7fa; cursor: not-allowed;' : ''}"
+                                   placeholder="请输入学号" required>
+                        </div>
+                        <button type="submit" class="btn btn-primary">⚡ 立即完成本日签到打卡</button>
+                    </form>
+                </div>
+                <div class="section">
+                    <form action="/attendance/submit-doc" method="post" enctype="multipart/form-data">
+                        <div class="form-group">
+                            <label>学号:</label>
+                            <input type="text" name="stuId" th:value="${student != null ? student.stuId : ''}"
+                                   th:readonly="${student != null}"
+                                   th:style="${student != null ? 'background: #f5f7fa; cursor: not-allowed;' : ''}"
+                                   placeholder="请输入学号" required>
+                        </div>
+                        <div class="form-group">
+                            <label>开发日志:</label>
+                            <textarea name="devLog" rows="3" placeholder="请输入今日开发日志"></textarea>
+                        </div>
+                        <div class="form-group">
+                            <label>上传文档（可选）:</label>
+                            <input type="file" name="file">
+                        </div>
+                        <button type="submit" class="btn btn-primary">提交/更新开发进度文档</button>
+                    </form>
+                </div>
+                <div class="section">
+                    <h3>考勤记录查询</h3>
+                    <form action="/attendance/list" method="get" class="form-row">
+                        <div class="form-group">
+                            <label>学号:</label>
+                            <input type="text" name="stuId" th:value="${selectedStuId}">
+                        </div>
+                        <div class="form-group">
+                            <button type="submit" class="btn btn-primary">查询</button>
+                        </div>
+                    </form>
+                    <table class="data-table">
+                        <thead><tr><th>日志ID</th><th>学号</th><th>日期</th><th>状态</th><th>开发日志</th></tr></thead>
+                        <tbody>
+                        <tr th:each="rec : ${attendanceRecords}">
+                            <td th:text="${rec.logId}"></td>
+                            <td th:text="${rec.stuId}"></td>
+                            <td th:text="${rec.recordDateText}"></td>
+                            <td th:text="${rec.signStatusText}"></td>
+                            <td th:text="${rec.devLog} ?: '-'"></td>
+                        </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+            <!-- ==================== 个人信息 ==================== -->
+            <div id="panel-profile" class="panel" th:classappend="${activePanel == 'profile' ? 'active' : ''}">
+                <div class="panel-header"><h2>个人信息</h2></div>
+                
+                <div th:if="${loginRole == 'teacher'}" class="section">
+                    <h3>教师个人信息</h3>
+                    <form action="/profile/update" method="post">
+                        <div class="form-row">
+                            <div class="form-group">
+                                <label>教师工号:</label>
+                                <input type="text" th:value="${teacher != null ? teacher.teaId : ''}" readonly style="background: #f5f7fa; cursor: not-allowed;">
+                            </div>
+                            <div class="form-group">
+                                <label>姓名:</label>
+                                <input type="text" name="teaName" th:value="${teacher != null ? teacher.teaName : ''}" required>
+                            </div>
+                        </div>
+                        <div class="form-row">
+                            <div class="form-group">
+                                <label>职称:</label>
+                                <input type="text" name="title" th:value="${teacher != null ? teacher.title : ''}" placeholder="如：副教授">
+                            </div>
+                            <div class="form-group">
+                                <label>学院:</label>
+                                <input type="text" name="college" th:value="${teacher != null ? teacher.college : ''}" placeholder="请输入学院名称">
+                            </div>
+                            <div class="form-group">
+                                <label>专业:</label>
+                                <input type="text" name="major" th:value="${teacher != null ? teacher.major : ''}" placeholder="请输入专业名称">
+                            </div>
+                        </div>
+                        <button type="submit" class="btn btn-primary">保存个人信息</button>
+                    </form>
+                </div>
+
+                <div th:if="${loginRole == 'student'}" class="section">
+                    <h3>学生个人信息</h3>
+                    <form action="/profile/update" method="post">
+                        <div class="form-row">
+                            <div class="form-group">
+                                <label>学号:</label>
+                                <input type="text" th:value="${student != null ? student.stuId : ''}" readonly style="background: #f5f7fa; cursor: not-allowed;">
+                            </div>
+                            <div class="form-group">
+                                <label>姓名:</label>
+                                <input type="text" name="stuName" th:value="${student != null ? student.stuName : ''}" required>
+                            </div>
+                        </div>
+                        <div class="form-row">
+                            <div class="form-group">
+                                <label>学院:</label>
+                                <input type="text" name="college" th:value="${student != null ? student.college : ''}" placeholder="请输入学院名称">
+                            </div>
+                            <div class="form-group">
+                                <label>专业:</label>
+                                <input type="text" name="major" th:value="${student != null ? student.major : ''}" placeholder="请输入专业名称">
+                            </div>
+                        </div>
+                        <div class="form-row">
+                            <div class="form-group">
+                                <label>团队ID:</label>
+                                <input type="text" th:value="${student != null && student.teamId != null ? student.teamId : '未加入团队'}" readonly style="background: #f5f7fa; cursor: not-allowed;">
+                            </div>
+                            <div class="form-group">
+                                <label>角色:</label>
+                                <input type="text" th:value="${student != null ? student.isLeaderText : ''}" readonly style="background: #f5f7fa; cursor: not-allowed;">
+                            </div>
+                        </div>
+                        <button type="submit" class="btn btn-primary">保存个人信息</button>
+                    </form>
+                </div>
+            </div>
+
+            <!-- ==================== 公告模块 ==================== -->
+            <div id="panel-announcement" class="panel" th:classappend="${activePanel == 'announcement' ? 'active' : ''}">
+                <div class="panel-header"><h2>公告管理</h2></div>
+
+                <!-- 教师端：发布公告 + 已发布列表 -->
+                <div th:if="${loginRole == 'teacher'}">
+                    <div class="section">
+                        <h3>发布新公告</h3>
+                        <form action="/announcement/publish" method="post" id="publish-form">
+                            <div class="form-group">
+                                <label>公告标题：</label>
+                                <input type="text" name="title" placeholder="请输入公告标题" required style="width: 100%;">
+                            </div>
+                            <div class="form-group">
+                                <label>公告内容：</label>
+                                <textarea name="content" rows="6" placeholder="请输入公告内容..." required style="width: 100%; padding: 12px; border: 1px solid #ddd; border-radius: 8px; font-size: 14px; font-family: inherit;"></textarea>
+                            </div>
+                            <div class="form-group">
+                                <label>发送范围：</label>
+                                <div style="display: flex; gap: 16px; flex-wrap: wrap;">
+                                    <label style="display: flex; align-items: center; gap: 6px; cursor: pointer;">
+                                        <input type="radio" name="targetType" value="1" checked onchange="switchTargetType(1)">
+                                        全体学生
+                                    </label>
+                                    <label style="display: flex; align-items: center; gap: 6px; cursor: pointer;">
+                                        <input type="radio" name="targetType" value="2" onchange="switchTargetType(2)">
+                                        教师负责的所有团队
+                                    </label>
+                                    <label style="display: flex; align-items: center; gap: 6px; cursor: pointer;">
+                                        <input type="radio" name="targetType" value="3" onchange="switchTargetType(3)">
+                                        指定团队学生
+                                    </label>
+                                </div>
+                            </div>
+
+                            <div id="team-select-section" style="display: none;">
+                                <div class="form-group">
+                                    <label>选择团队：</label>
+                                    <select id="team-select" onchange="loadTeamStudents()" style="width: 100%; padding: 10px; border: 1px solid #ddd; border-radius: 8px; font-size: 14px;">
+                                        <option value="">-- 请选择团队 --</option>
+                                        <option th:each="team : ${myTeams}" th:value="${team.teamId}" th:text="${team.teamName}"></option>
+                                    </select>
+                                    <input type="hidden" name="teamId" id="team-id-input">
+                                </div>
+                                <div id="student-list-section" style="display: none;">
+                                    <div style="margin-bottom: 10px; display: flex; gap: 10px; align-items: center;">
+                                        <label style="cursor: pointer; font-size: 14px;">
+                                            <input type="checkbox" id="select-all-stu" onchange="toggleSelectAllStudents()">
+                                            全选学生
+                                        </label>
+                                        <span style="font-size: 13px; color: #888;">（已选 <span id="selected-count">0</span> 人）</span>
+                                    </div>
+                                    <div id="student-checkboxes" style="display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 8px; max-height: 200px; overflow-y: auto; padding: 10px; background: #f8f9fa; border-radius: 8px;">
+                                    </div>
+                                </div>
+                            </div>
+
+                            <button type="submit" class="btn btn-primary" style="margin-top: 16px;">发布公告</button>
+                        </form>
+                    </div>
+
+                    <div class="section">
+                        <h3>我发布的公告</h3>
+                        <div th:if="${myAnnouncements == null or #lists.isEmpty(myAnnouncements)}" style="color: #999; padding: 20px; text-align: center;">
+                            暂无发布的公告
+                        </div>
+                        <table class="data-table" th:if="${myAnnouncements != null and not #lists.isEmpty(myAnnouncements)}">
+                            <thead>
+                                <tr>
+                                    <th>标题</th>
+                                    <th>发送范围</th>
+                                    <th>接收/已读</th>
+                                    <th>发布时间</th>
+                                    <th>操作</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <tr th:each="anno : ${myAnnouncements}">
+                                    <td th:text="${anno.title}"></td>
+                                    <td>
+                                        <span class="badge" style="background: #d1ecf1; color: #0c5460;" th:text="${anno.targetTypeText}"></span>
+                                        <span style="font-size: 12px; color: #888; margin-left: 6px;" th:text="${anno.targetDesc}"></span>
+                                    </td>
+                                    <td>
+                                        <span th:text="${anno.readCount + '/' + anno.receiverCount}"></span>
+                                    </td>
+                                    <td th:text="${#dates.format(anno.publishTime, 'MM-dd HH:mm')}"></td>
+                                    <td>
+                                        <a th:href="@{/announcement/detail/{id}(id=${anno.annoId})}" style="color: #007bff; text-decoration: none;">查看详情</a>
+                                    </td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+
+                <!-- 学生端：公告列表 -->
+                <div th:if="${loginRole == 'student'}">
+                    <div class="section">
+                        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px;">
+                            <h3 style="margin-bottom: 0;">公告通知</h3>
+                            <span style="font-size: 14px; color: #666;">
+                                未读：<span style="color: #dc3545; font-weight: 600;" th:text="${unreadCount}"></span> 条
+                            </span>
+                        </div>
+                        <div th:if="${studentAnnouncements == null or #lists.isEmpty(studentAnnouncements)}" style="color: #999; padding: 40px; text-align: center;">
+                            暂无公告通知
+                        </div>
+                        <div th:if="${studentAnnouncements != null and not #lists.isEmpty(studentAnnouncements)}" style="display: flex; flex-direction: column; gap: 12px;">
+                            <a th:each="anno : ${studentAnnouncements}"
+                               th:href="@{'/announcement/detail/' + ${anno.annoId}}"
+                               th:style="${anno.readCount == 0} ? 'border-left: 4px solid #007bff;' : 'border-left: 4px solid #ccc;'"
+                               style="background: #fff; border-radius: 8px; padding: 16px 20px; box-shadow: 0 2px 8px rgba(0,0,0,0.06); cursor: pointer; transition: all 0.3s; text-decoration: none; display: block; color: inherit;"
+                               onmouseover="this.style.boxShadow='0 4px 12px rgba(0,0,0,0.1)'"
+                               onmouseout="this.style.boxShadow='0 2px 8px rgba(0,0,0,0.06)'">
+                                <div style="display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 8px;">
+                                    <div style="font-size: 16px; font-weight: 600; color: #333;">
+                                        <span th:if="${anno.readCount == 0}" style="display: inline-block; width: 8px; height: 8px; background: #dc3545; border-radius: 50%; margin-right: 8px; vertical-align: middle;"></span>
+                                        <span th:text="${anno.title}"></span>
+                                    </div>
+                                    <span class="badge" style="background: #d1ecf1; color: #0c5460;" th:text="${anno.targetTypeText}"></span>
+                                </div>
+                                <div style="font-size: 13px; color: #666; margin-bottom: 8px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">
+                                    <span th:text="${anno.content}"></span>
+                                </div>
+                                <div style="font-size: 12px; color: #999; display: flex; gap: 16px;">
+                                    <span><span th:text="${anno.teaName ?: '未知'}"></span></span>
+                                    <span><span th:text="${#dates.format(anno.publishTime, 'yyyy-MM-dd HH:mm')}"></span></span>
+                                </div>
+                            </a>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- ==================== 系统维护与容灾 ==================== -->
+            <div id="panel-admin" class="panel" th:classappend="${activePanel == 'admin' ? 'active' : ''}" style="display:none;">
+                <div class="panel-header"><h2>系统维护与容灾</h2></div>
+                <div class="section">
+                    <h3>教师账号列表</h3>
+                    <table class="data-table">
+                        <thead><tr><th>教师工号</th><th>姓名</th><th>职称</th><th>学院</th><th>专业</th></tr></thead>
+                        <tbody>
+                        <tr th:each="teacher : ${teachers}">
+                            <td th:text="${teacher.teaId}"></td>
+                            <td th:text="${teacher.teaName}"></td>
+                            <td th:text="${teacher.title} ?: '-'"></td>
+                            <td th:text="${teacher.college} ?: '-'"></td>
+                            <td th:text="${teacher.major} ?: '-'"></td>
+                        </tr>
+                        </tbody>
+                    </table>
+                </div>
+                <div class="section">
+                    <h3>学生账号列表</h3>
+                    <table class="data-table">
+                        <thead><tr><th>学号</th><th>姓名</th><th>学院</th><th>专业</th><th>团队ID</th><th>是否组长</th></tr></thead>
+                        <tbody>
+                        <tr th:each="stu : ${students}">
+                            <td th:text="${stu.stuId}"></td>
+                            <td th:text="${stu.stuName}"></td>
+                            <td th:text="${stu.college} ?: '-'"></td>
+                            <td th:text="${stu.major} ?: '-'"></td>
+                            <td th:text="${stu.teamId} ?: '-'"></td>
+                            <td th:text="${stu.isLeaderText}"></td>
+                        </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </main>
+</div>
+
+<!-- Toast 提示 -->
+<div id="toast-success" class="toast" th:if="${success != null}" th:classappend="'success show'">
+    <span th:text="${success}"></span>
+</div>
+<div id="toast-error" class="toast" th:if="${error != null}" th:classappend="'error show'">
+    <span th:text="${error}"></span>
+</div>
+
+<script>
+    function switchTeamTab(tab) {
+        var createTab = document.getElementById('tab-create');
+        var joinTab = document.getElementById('tab-join');
+        var createPanel = document.getElementById('panel-create-team');
+        var joinPanel = document.getElementById('panel-join-team');
+        if (tab === 'create') {
+            createTab.className = 'tab-btn active';
+            joinTab.className = 'tab-btn';
+            createPanel.style.display = 'block';
+            joinPanel.style.display = 'none';
+        } else {
+            joinTab.className = 'tab-btn active';
+            createTab.className = 'tab-btn';
+            joinPanel.style.display = 'block';
+            createPanel.style.display = 'none';
+        }
+    }
+
+    function switchTargetType(type) {
+        var teamSection = document.getElementById('team-select-section');
+        if (type === 3) {
+            teamSection.style.display = 'block';
+        } else {
+            teamSection.style.display = 'none';
+            document.getElementById('student-list-section').style.display = 'none';
+            document.getElementById('team-select').value = '';
+            document.getElementById('team-id-input').value = '';
+        }
+    }
+
+    function loadTeamStudents() {
+        var teamSelect = document.getElementById('team-select');
+        var teamId = teamSelect.value;
+        var studentSection = document.getElementById('student-list-section');
+        var checkboxContainer = document.getElementById('student-checkboxes');
+
+        if (!teamId) {
+            studentSection.style.display = 'none';
+            document.getElementById('team-id-input').value = '';
+            return;
+        }
+
+        document.getElementById('team-id-input').value = teamId;
+        studentSection.style.display = 'block';
+        checkboxContainer.innerHTML = '<div style="color: #888; text-align: center; padding: 20px;">加载中...</div>';
+
+        fetch('/api/team/' + teamId + '/students')
+            .then(function(res) { return res.json(); })
+            .then(function(students) {
+                checkboxContainer.innerHTML = '';
+                students.forEach(function(stu) {
+                    var label = document.createElement('label');
+                    label.style.cssText = 'display: flex; align-items: center; gap: 6px; cursor: pointer; padding: 6px 8px; background: #fff; border-radius: 6px; font-size: 14px;';
+                    label.innerHTML = '<input type="checkbox" name="selectedStuIds" value="' + stu.stuId + '" onchange="updateSelectedCount()">' +
+                        '<span>' + stu.stuName + ' (' + stu.stuId + ')</span>';
+                    checkboxContainer.appendChild(label);
+                });
+                updateSelectedCount();
+            })
+            .catch(function() {
+                checkboxContainer.innerHTML = '<div style="color: #dc3545; text-align: center; padding: 20px;">加载失败</div>';
+            });
+    }
+
+    function toggleSelectAllStudents() {
+        var selectAll = document.getElementById('select-all-stu');
+        var checkboxes = document.querySelectorAll('#student-checkboxes input[type="checkbox"]');
+        checkboxes.forEach(function(cb) {
+            cb.checked = selectAll.checked;
+        });
+        updateSelectedCount();
+    }
+
+    function updateSelectedCount() {
+        var checkboxes = document.querySelectorAll('#student-checkboxes input[type="checkbox"]:checked');
+        document.getElementById('selected-count').textContent = checkboxes.length;
+    }
+</script>
+</body>
+</html>

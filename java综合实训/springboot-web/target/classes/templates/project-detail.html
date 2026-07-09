@@ -1,0 +1,108 @@
+<!DOCTYPE html>
+<html lang="zh-CN" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>课题详情</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body { font-family: 'Microsoft YaHei', sans-serif; background: linear-gradient(180deg, #f5f7fa, #3485ff); min-height: 100vh; }
+        .container { max-width: 900px; margin: 0 auto; padding: 30px 20px; }
+        .header { background: #fff; padding: 20px 30px; box-shadow: 0 2px 8px rgba(0,0,0,0.1); border-radius: 12px; margin-bottom: 20px; display: flex; justify-content: space-between; align-items: center; }
+        .header h1 { font-size: 22px; color: #333; }
+        .btn-back { padding: 8px 20px; background: #6c757d; color: #fff; border: none; border-radius: 8px; cursor: pointer; font-size: 14px; transition: background 0.3s; text-decoration: none; }
+        .btn-back:hover { background: #5a6268; }
+        .section { background: #fff; border-radius: 12px; padding: 24px; margin-bottom: 20px; box-shadow: 0 2px 12px rgba(0,0,0,0.08); }
+        .section h3 { font-size: 16px; color: #555; margin-bottom: 16px; padding-left: 12px; border-left: 4px solid #007bff; }
+        .info-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 16px; }
+        .info-item { background: #f8f9fa; padding: 16px; border-radius: 8px; }
+        .info-item label { display: block; font-size: 13px; color: #888; margin-bottom: 6px; }
+        .info-item .value { font-size: 16px; font-weight: 600; color: #333; }
+        .content-area { background: #f8f9fa; padding: 20px; border-radius: 8px; font-size: 15px; line-height: 1.8; color: #333; white-space: pre-wrap; }
+        .badge { display: inline-block; padding: 4px 12px; border-radius: 20px; font-size: 12px; font-weight: 500; }
+        .badge-success { background: #d4edda; color: #155724; }
+        .badge-warning { background: #fff3cd; color: #856404; }
+        .btn-download { display: inline-flex; align-items: center; gap: 8px; padding: 10px 24px; background: #007bff; color: #fff; border: none; border-radius: 8px; cursor: pointer; font-size: 14px; transition: all 0.3s; text-decoration: none; }
+        .btn-download:hover { transform: translateY(-2px); box-shadow: 0 4px 12px rgba(0,123,255,0.3); }
+        .empty-state { color: #999; padding: 20px 0; text-align: center; }
+    </style>
+</head>
+<body>
+<div class="container">
+    <div class="header">
+        <h1>课题详情</h1>
+        <a href="javascript:history.back()" class="btn-back">← 返回</a>
+    </div>
+
+    <div th:if="${project == null}" class="section">
+        <div class="empty-state">该课题不存在</div>
+    </div>
+
+    <div th:if="${project != null}">
+        <div class="section">
+            <h3>基本信息</h3>
+            <div class="info-grid">
+                <div class="info-item">
+                    <label>课题 ID</label>
+                    <div class="value" th:text="${project.projId}"></div>
+                </div>
+                <div class="info-item" style="grid-column: span 2;">
+                    <label>课题名称</label>
+                    <div class="value" th:text="${project.projName}"></div>
+                </div>
+                <div class="info-item">
+                    <label>课题状态</label>
+                    <div class="value">
+                        <span th:if="${project.status == 0}" class="badge badge-warning">⏳ 待审核</span>
+                        <span th:if="${project.status == 1}" class="badge badge-success">✅ 审核通过(可选)</span>
+                        <span th:if="${project.status == 2}" class="badge" style="background: #f8d7da; color: #721c24;">🔒 已被选</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="section">
+            <h3>指导教师信息</h3>
+            <div th:if="${projectTeacher == null}" class="empty-state">暂无指导教师信息</div>
+            <div th:if="${projectTeacher != null}" class="info-grid">
+                <div class="info-item">
+                    <label>教师工号</label>
+                    <div class="value" th:text="${projectTeacher.teaId}"></div>
+                </div>
+                <div class="info-item">
+                    <label>教师姓名</label>
+                    <div class="value" th:text="${projectTeacher.teaName}"></div>
+                </div>
+                <div class="info-item">
+                    <label>职称</label>
+                    <div class="value" th:text="${projectTeacher.title ?: '未填写'}"></div>
+                </div>
+                <div class="info-item">
+                    <label>学院</label>
+                    <div class="value" th:text="${projectTeacher.college ?: '未填写'}"></div>
+                </div>
+                <div class="info-item">
+                    <label>专业</label>
+                    <div class="value" th:text="${projectTeacher.major ?: '未填写'}"></div>
+                </div>
+            </div>
+        </div>
+
+        <div class="section">
+            <h3>课题任务/技术要求</h3>
+            <div class="content-area" th:text="${project.content ?: '暂无详细描述'}"></div>
+        </div>
+
+        <div class="section">
+            <h3>附件下载</h3>
+            <div th:if="${project.filePath == null}" class="empty-state">该课题暂无附件</div>
+            <div th:if="${project.filePath != null}">
+                <a th:href="${project.filePath}" class="btn-download" download>
+                    下载课题附件
+                </a>
+            </div>
+        </div>
+    </div>
+</div>
+</body>
+</html>

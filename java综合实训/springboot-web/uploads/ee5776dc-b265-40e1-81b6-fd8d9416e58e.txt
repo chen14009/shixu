@@ -1,0 +1,1 @@
+t(x)=1−ω⋅min c(min y∈Ω(x)Ic(y)/A^c)

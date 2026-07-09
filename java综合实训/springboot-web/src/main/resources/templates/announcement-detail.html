@@ -1,0 +1,74 @@
+<!DOCTYPE html>
+<html lang="zh-CN" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>公告详情</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body { font-family: 'Microsoft YaHei', sans-serif; background: #f5f7fa; min-height: 100vh; }
+        .container { max-width: 800px; margin: 0 auto; padding: 30px 20px; }
+        .header { background: #fff; padding: 20px 30px; box-shadow: 0 2px 8px rgba(0,0,0,0.1); border-radius: 12px; margin-bottom: 20px; display: flex; justify-content: space-between; align-items: center; }
+        .header h1 { font-size: 22px; color: #333; }
+        .btn-back { padding: 8px 20px; background: #6c757d; color: #fff; border: none; border-radius: 8px; cursor: pointer; font-size: 14px; transition: background 0.3s; text-decoration: none; }
+        .btn-back:hover { background: #5a6268; }
+        .section { background: #fff; border-radius: 12px; padding: 24px; margin-bottom: 20px; box-shadow: 0 2px 12px rgba(0,0,0,0.08); }
+        .section h3 { font-size: 16px; color: #555; margin-bottom: 16px; padding-left: 12px; border-left: 4px solid #007bff; }
+        .info-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 16px; }
+        .info-item { background: #f8f9fa; padding: 16px; border-radius: 8px; }
+        .info-item label { display: block; font-size: 13px; color: #888; margin-bottom: 6px; }
+        .info-item .value { font-size: 16px; font-weight: 600; color: #333; }
+        .content-area { background: #f8f9fa; padding: 24px; border-radius: 8px; font-size: 15px; line-height: 1.8; color: #333; white-space: pre-wrap; }
+        .badge { display: inline-block; padding: 4px 12px; border-radius: 20px; font-size: 12px; font-weight: 500; }
+        .badge-info { background: #d1ecf1; color: #0c5460; }
+        .badge-warning { background: #fff3cd; color: #856404; }
+        .empty-state { color: #999; padding: 20px 0; text-align: center; }
+        .anno-title { font-size: 24px; font-weight: 600; color: #222; margin-bottom: 12px; }
+        .anno-meta { font-size: 14px; color: #888; margin-bottom: 20px; padding-bottom: 16px; border-bottom: 1px solid #eee; }
+        .anno-meta span { margin-right: 20px; }
+    </style>
+</head>
+<body>
+<div class="container">
+    <div class="header">
+        <h1>📢 公告详情</h1>
+        <a href="javascript:history.back()" class="btn-back">← 返回</a>
+    </div>
+
+    <div th:if="${announcement == null}" class="section">
+        <div class="empty-state">该公告不存在</div>
+    </div>
+
+    <div th:if="${announcement != null}">
+        <div class="section">
+            <div class="anno-title" th:text="${announcement.title}"></div>
+            <div class="anno-meta">
+                <span>📅 <span th:text="${#dates.format(announcement.publishTime, 'yyyy-MM-dd HH:mm')}"></span></span>
+                <span>👨‍🏫 发布人：<span th:text="${announcement.teaName ?: '未知'}"></span></span>
+                <span class="badge badge-info" th:text="${announcement.targetTypeText}"></span>
+                <span class="badge badge-warning" th:text="${announcement.targetDesc}"></span>
+            </div>
+            <div class="content-area" th:text="${announcement.content}"></div>
+        </div>
+
+        <div class="section" th:if="${loginRole == 'teacher'}">
+            <h3>发送统计</h3>
+            <div class="info-grid">
+                <div class="info-item">
+                    <label>接收人数</label>
+                    <div class="value" th:text="${announcement.receiverCount}"></div>
+                </div>
+                <div class="info-item">
+                    <label>已读人数</label>
+                    <div class="value" th:text="${announcement.readCount}"></div>
+                </div>
+                <div class="info-item">
+                    <label>未读人数</label>
+                    <div class="value" th:text="${announcement.receiverCount - announcement.readCount}"></div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+</body>
+</html>
